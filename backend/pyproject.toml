@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "trading-platform"
+version = "0.1.0"
+requires-python = ">=3.12"
+description = "Personal AI-powered Wall Street trading platform"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["app*", "ingest*", "analysis*", "backtest*", "execution*", "ai*"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+filterwarnings = [
+    "ignore::DeprecationWarning:starlette",
+    "ignore::PendingDeprecationWarning:starlette",
+]
+
+[tool.coverage.run]
+source = ["app", "ingest", "analysis", "backtest", "execution", "risk", "journal", "ai"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+extend-exclude = ["alembic/versions"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+exclude = ["alembic/versions"]

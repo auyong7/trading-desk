@@ -1,0 +1,160 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /*
+   * Theme palette (RGB channels, consumed by tailwind.config.js).
+   *
+   * Dark is the default and matches Tailwind's stock zinc/emerald/red values,
+   * so dark mode renders exactly as it did before theming existed.
+   * `:root.light` reuses the SAME variable names with inverted values — e.g.
+   * `zinc-950` is near-black in dark mode and near-white in light mode.
+   * Utility classes in components always describe the dark design; the light
+   * theme remaps them wholesale.
+   */
+  :root {
+    --z-100: 244 244 245;
+    --z-200: 228 228 231;
+    --z-300: 212 212 216;
+    --z-400: 161 161 170;
+    --z-500: 140 140 150;  /* >=4.5:1 on z-950 and card backgrounds (small muted labels) */
+    --z-600: 128 128 138;
+    --z-700: 63 63 70;
+    --z-800: 39 39 42;
+    --z-900: 24 24 27;
+    --z-950: 9 9 11;
+    --em-100: 224 231 255;
+    --em-300: 165 180 252;
+    --em-400: 129 140 248;
+    --em-500: 99 102 241;
+    --em-600: 79 70 229;
+    --em-700: 67 56 202;
+    --em-800: 55 48 163;
+    --em-900: 49 46 129;
+    --em-950: 30 27 75;
+    --r-300: 252 165 165;
+    --r-400: 248 113 113;
+    --r-700: 185 28 28;
+    --r-800: 153 27 27;
+    --r-900: 127 29 29;
+    --r-950: 69 10 10;
+    --y-900: 113 63 18;
+    --am-400: 251 191 36;
+    --bull: 34 197 94;
+    --bear: 239 68 68;
+    --caution: 234 179 8;
+  }
+  :root.light {
+    --z-100: 24 24 27;
+    --z-200: 39 39 42;
+    --z-300: 63 63 70;
+    --z-400: 82 82 91;
+    --z-500: 96 96 105;    /* >=4.5:1 on z-950 and white cards */
+    --z-600: 104 104 113;
+    --z-700: 212 212 216;
+    --z-800: 228 228 231;
+    --z-900: 255 255 255;
+    --z-950: 247 247 248;
+    --em-100: 55 48 163;
+    --em-300: 67 56 202;
+    --em-400: 79 70 229;
+    --em-500: 79 70 229;
+    --em-600: 79 70 229;
+    --em-700: 67 56 202;
+    --em-800: 55 48 163;
+    --em-900: 199 210 254;
+    --em-950: 224 231 255;
+    --r-300: 185 28 28;
+    --r-400: 220 38 38;
+    --r-700: 185 28 28;
+    --r-800: 153 27 27;
+    --r-900: 254 202 202;
+    --r-950: 254 226 226;
+    --y-900: 254 240 138;
+    --am-400: 180 83 9;
+    --bull: 21 128 61;   /* >=4.5:1 on light backgrounds */ 
+    --bear: 220 38 38;
+    --caution: 161 98 7;
+  }
+  body {
+    @apply bg-zinc-950 text-zinc-200 antialiased transition-colors duration-200;
+  }
+}
+
+@layer components {
+  /* dense Bloomberg-style tables */
+  .ttable {
+    @apply w-full text-xs border-collapse;
+  }
+  .ttable th {
+    @apply sticky top-0 z-10 whitespace-nowrap border-b border-zinc-800 bg-zinc-900 px-2 py-1.5 text-left font-medium uppercase tracking-wider text-zinc-500 select-none;
+  }
+  .ttable td {
+    @apply px-2 py-1 border-b border-zinc-900 tabular-nums;
+  }
+  .ttable tbody tr {
+    @apply transition-colors duration-100;
+  }
+  .ttable tbody tr:nth-child(even) {
+    @apply bg-zinc-900/25;
+  }
+  .ttable tbody tr:hover {
+    @apply bg-zinc-900/60;
+  }
+  /* right-align numeric columns */
+  .ttable th.num,
+  .ttable td.num {
+    @apply text-right;
+  }
+  /* bounded scroll container for tables with sticky headers */
+  .tscroll {
+    @apply overflow-auto rounded border border-zinc-800;
+  }
+  .card {
+    @apply rounded border border-zinc-800 bg-zinc-900/40 p-3;
+  }
+  .card-title {
+    @apply mb-2 pb-2 text-[11px] font-semibold uppercase tracking-widest text-zinc-500;
+  }
+  /* border-transparent on the base class reserves the same 1px border box on
+     every variant, so btn-secondary's visible border doesn't make it taller
+     than the borderless variants. */
+  .btn {
+    @apply inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded border border-transparent bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-200 outline-none transition-colors hover:bg-zinc-700 focus-visible:ring-2 focus-visible:ring-emerald-500/60 disabled:opacity-40 disabled:cursor-not-allowed;
+  }
+  .btn-primary {
+    @apply btn bg-emerald-700 hover:bg-emerald-600 text-white;
+  }
+  .btn-danger {
+    @apply btn bg-red-800 hover:bg-red-700 text-white;
+  }
+  .btn-secondary {
+    @apply btn border-emerald-900 bg-emerald-950/40 text-emerald-300 hover:bg-emerald-900/60;
+  }
+  .input {
+    @apply rounded border border-zinc-700 bg-zinc-900 px-2 py-1.5 text-xs text-zinc-200 outline-none transition-colors focus:border-emerald-600;
+  }
+  .label {
+    @apply block text-[10px] font-medium uppercase tracking-wider text-zinc-500 mb-1;
+  }
+  /* shared focus treatment for links / icon buttons that aren't .btn/.input */
+  .focus-ring {
+    @apply outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 focus-visible:ring-offset-1 focus-visible:ring-offset-zinc-950;
+  }
+
+  /* light-theme surface polish: translucent dark overlays don't read on white */
+  :root.light .card {
+    background-color: rgb(255 255 255 / 0.85);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
+  }
+  :root.light .ttable th {
+    background-color: rgb(255 255 255);
+  }
+  :root.light .ttable tbody tr:nth-child(even) {
+    background-color: rgb(0 0 0 / 0.025);
+  }
+  :root.light .ttable tbody tr:hover {
+    background-color: rgb(0 0 0 / 0.05);
+  }
+}

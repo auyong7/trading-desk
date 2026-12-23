@@ -1,0 +1,19 @@
+{
+  "results": [
+    {
+      "title": "Apple beats earnings expectations with record profit",
+      "published_utc": "2024-02-01T20:00:00Z",
+      "tickers": ["AAPL"]
+    },
+    {
+      "title": "Apple stock slumps on weak guidance",
+      "published_utc": "2024-01-15T14:00:00Z",
+      "tickers": ["AAPL"]
+    },
+    {
+      "title": "Apple announces new product launch",
+      "published_utc": "2024-01-10T10:00:00Z",
+      "tickers": ["AAPL"]
+    }
+  ]
+}

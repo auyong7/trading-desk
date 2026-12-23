@@ -1,0 +1,6 @@
+{
+  "results": [
+    {"ticker": "AAPL", "name": "Apple Inc.", "reportDate": "2024-02-01", "epsEstimate": 2.10},
+    {"ticker": "MSFT", "name": "Microsoft Corp.", "reportDate": "2024-01-30", "epsEstimate": 2.77}
+  ]
+}

@@ -1,0 +1,49 @@
+# Environment
+.env
+.env.local
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+
+# Testing
+.pytest_cache/
+htmlcov/
+.coverage
+
+# IDE
+.idea/
+.vscode/
+
+# Local dev
+*.log
+/logs/
+celerybeat-schedule*
+
+# Downloaded/generated caches (see ingest/fundamentals.py's weekly SEC ticker map)
+backend/data/
+
+# User-uploaded files (avatars, etc.)
+backend/uploads/
+
+# Frontend
+node_modules/
+frontend/dist/
+frontend/e2e/failure.png
+
+# Vite dep-optimizer cache (accidentally committed once from backend/)
+.vite/
+
+# Git worktrees (superpowers subagent-driven-development)
+.worktrees/
+/backups/
+
+# Local Claude Code settings
+.claude/

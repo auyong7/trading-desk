@@ -1,0 +1,10 @@
+[
+  {
+    "symbol": "NVDA",
+    "insider_name": "Jensen Huang",
+    "transaction_date": "2024-01-15",
+    "shares": 10000,
+    "price": 495.50,
+    "transaction_type": "S"
+  }
+]

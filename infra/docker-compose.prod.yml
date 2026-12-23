@@ -1,0 +1,186 @@
+# Production stack (see docs/deployment/DEPLOY_DIGITALOCEAN.md for the full guide).
+#
+# Differences from the dev docker-compose.yml:
+#   - Postgres/Redis are NOT published to the host (internal network only)
+#   - POSTGRES_PASSWORD comes from .env (no hardcoded credential)
+#   - migrations run automatically before the backend starts
+#   - restart policies on every service
+#   - no --reload; uvicorn runs with 2 workers
+#   - only the frontend (nginx, 80/443) is reachable from outside
+#
+# Usage (from infra/): docker compose -f docker-compose.prod.yml up -d --build
+services:
+  timescaledb:
+    image: timescale/timescaledb:latest-pg15@sha256:6343bdc87ca132c6b53acb26113a6bad1821d188fa39975a745f32ddd9757634
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: trader
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in ../.env}
+      POSTGRES_DB: trading
+    volumes:
+      - tsdb_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U trader -d trading"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  migrate:
+    # Requires SETTINGS_ENCRYPTION_KEY in ../.env — the data-seeding step in
+    # this migration raises RuntimeError without it, and every other service
+    # depends on migrate completing, so a missing key blocks the whole stack.
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    env_file: ../.env
+    depends_on:
+      timescaledb:
+        condition: service_healthy
+    command: alembic upgrade head
+    restart: "no"
+
+  backend:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      # Trusts X-Forwarded-For only from this compose project's fixed
+      # network (see the `networks:` block below) — nginx is the only
+      # other thing on it, and the backend port is never published to the
+      # host, so this is the actual proxy boundary (audit 2026-09-25 M-11).
+      TRUSTED_PROXY_CIDRS: "172.28.0.0/24"
+    env_file: ../.env
+    expose:
+      - "8000"   # internal only — nginx proxies to it
+    depends_on:
+      timescaledb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    volumes:
+      - ../backend/uploads:/app/uploads
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2
+
+  celery_worker:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file: ../.env
+    depends_on:
+      timescaledb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    volumes:
+      - ../logs:/app/logs
+    command: celery -A app.worker worker --loglevel=info --concurrency=2 --queues=celery,ondemand,backtest
+
+  # Slow, rate-limited ingest (app/worker.py task_routes), kept off the worker
+  # above so it can't hold it up.
+  bulk_worker:
+    extends:
+      service: celery_worker
+    command: celery -A app.worker worker --loglevel=info --concurrency=2 --prefetch-multiplier=1 --queues=bulk,backfill --hostname=bulk@%h
+
+  # Order execution/exits/sync, circuit reset and risk monitor (app/worker.py
+  # task_routes "trading" queue) — kept off the shared worker so ingest can't delay them.
+  trading_worker:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file: ../.env
+    depends_on:
+      timescaledb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    volumes:
+      - ../logs:/app/logs
+    command: celery -A app.worker worker --loglevel=info --concurrency=2 --queues=trading --hostname=trading@%h
+
+  quote_feed:
+    # Single owner of the Alpaca quote WebSocket; the 2 API workers only record
+    # subscription interest in Redis (ingest/feed_interest.py).
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file: ../.env
+    depends_on:
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    command: python -m ingest.feed_service
+
+  celery_beat:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file: ../.env
+    depends_on:
+      redis:
+        condition: service_healthy
+    volumes:
+      - ../logs:/app/logs
+    command: celery -A app.worker beat --loglevel=info --schedule /tmp/celerybeat-schedule
+
+  frontend:
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - certbot_certs:/etc/letsencrypt:ro
+      - certbot_www:/var/www/certbot
+    depends_on:
+      - backend
+
+  certbot:
+    image: certbot/certbot:latest@sha256:413b8d8eecba42541b89c2e0fa9bcc858ac110447371a7f4fd79b789283344dc
+    restart: unless-stopped
+    volumes:
+      - certbot_certs:/etc/letsencrypt
+      - certbot_www:/var/www/certbot
+    entrypoint: >
+      /bin/sh -c 'trap exit TERM;
+      while :; do certbot renew --webroot -w /var/www/certbot --quiet; sleep 12h; done'
+
+volumes:
+  tsdb_data:
+  redis_data:
+  certbot_certs:
+  certbot_www:
+
+networks:
+  # Pinned (rather than Docker's auto-assigned subnet) so backend's
+  # TRUSTED_PROXY_CIDRS above names a known, stable range.
+  default:
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24

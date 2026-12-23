@@ -1,0 +1,122 @@
+{
+  "project_name": "trading-desk",
+  "generated": "2026-09-19",
+  "description": "Personal algorithmic trading platform: real-time market data ingestion, technical/fundamental/sentiment scoring, AI trade analysis (Claude), backtesting, paper/live execution via Alpaca, risk monitoring, trade journal, React dashboard.",
+  "stack": {
+    "backend": ["Python 3.11", "FastAPI 0.115", "SQLAlchemy 2.0 (async)", "Celery 5.4", "Redis 5.1", "Alembic 1.13", "TimescaleDB"],
+    "frontend": ["React 18.3", "TypeScript", "Vite 5.4", "Zustand 4.5", "TailwindCSS 3.4", "Vitest 2.0", "Playwright"],
+    "ai": ["anthropic (Claude) 0.116"],
+    "brokerage": ["alpaca-py 0.43.5"]
+  },
+  "entry_points": {
+    "api_server": {"path": "backend/app/main.py", "description": "FastAPI app factory, CORS, router mounts, admin seeding"},
+    "worker": {"path": "backend/app/worker.py", "description": "Celery app + ET-timezone beat schedule"},
+    "frontend": {"path": "frontend/src/main.tsx", "description": "React app root"},
+    "frontend_routes": {"path": "frontend/src/nav.ts", "description": "Route definitions"},
+    "dev_scripts": ["scripts/dev-backend.sh", "scripts/dev-frontend.sh", "scripts/start-dev.sh"]
+  },
+  "structure": {
+    "backend": {
+      "path": "backend/",
+      "subdirs": {
+        "app/api": {"description": "FastAPI routers", "files": ["auth.py", "data.py", "ws.py", "ai.py", "backtest.py", "execution.py", "risk.py", "analytics.py", "system_settings.py", "health.py"]},
+        "app/core": {"description": "Cross-cutting infra", "files": ["config.py", "database.py", "auth.py", "encryption.py", "rate_limiter.py", "redis_client.py", "watchlist_priority.py", "alerting.py", "deps.py", "system_settings.py"]},
+        "app/models": {"description": "SQLAlchemy ORM models", "files": ["user.py", "trade.py", "order.py", "market.py", "watchlist.py", "alert.py", "chat.py", "universe.py", "system_setting.py"]},
+        "app/schemas": {"description": "Pydantic request/response schemas"},
+        "app/services": {"description": "Domain services", "files": ["watch_alerts.py"]},
+        "app/tasks": {"description": "Celery task definitions", "files": ["ingest_tasks.py", "ai_tasks.py", "execution_tasks.py", "auto_trade_tasks.py", "risk_tasks.py", "journal_tasks.py", "backtest_tasks.py", "failure_handling.py"]},
+        "ingest": {"description": "External market data ingestion", "files": ["alpaca_rest.py", "alpaca_websocket.py", "polygon_rest.py", "polygon_keys.py", "alpha_vantage_keys.py", "alpha_vantage_sentiment.py", "fmp_macro.py", "fmp_ratios.py", "fred.py", "edgar.py", "fundamentals.py", "news_sentiment.py", "marketaux_sentiment.py", "social_sentiment.py", "options_chain.py", "options_flow.py", "ticker_aliases.py", "sectors.py", "universe.py", "ohlcv_store.py"]},
+        "analysis": {"description": "Scoring engine", "files": ["score_engine.py", "composite_score.py", "fundamental_score.py", "indicators.py", "mtf.py", "regime.py", "scanner.py", "valuation.py", "aggregation.py"]},
+        "execution": {"description": "Order execution", "files": ["broker.py", "executor.py", "circuit_breaker.py", "risk_gate.py", "sizing.py", "validation.py", "reconcile.py"]},
+        "risk": {"description": "Risk metrics/monitoring", "files": ["metrics.py", "monitor.py", "stress.py"]},
+        "ai": {"description": "Claude integration", "files": ["claude_client.py", "context.py", "prompts.py"]},
+        "backtest": {"description": "Strategy backtesting", "files": ["engine.py", "strategies.py", "walkforward.py", "montecarlo.py", "optimize.py", "slippage.py", "approval.py", "metrics.py", "data.py"]},
+        "journal": {"description": "Trade journal", "files": ["builder.py", "analytics.py", "wash_sale.py"]},
+        "alembic/versions": {"description": "DB migrations", "count": 28},
+        "tests": {"description": "Backend test suite", "count": 78}
+      }
+    },
+    "frontend": {
+      "path": "frontend/",
+      "subdirs": {
+        "src/pages": {"description": "Route pages", "files": ["Overview.tsx", "Trade.tsx", "Watchlist.tsx", "Scanner.tsx", "Portfolio.tsx", "Backtester.tsx", "Journal.tsx", "Automation.tsx", "Chat.tsx", "EasyMode.tsx", "StockDetail.tsx", "Settings.tsx", "Glossary.tsx", "Login.tsx"]},
+        "src/stores": {"description": "Zustand state stores", "files": ["auth.ts", "ui.ts", "watchlist.ts", "dataFreshness.ts"]},
+        "src/api": {"description": "Typed HTTP client", "files": ["client.ts", "types.ts"]},
+        "src/components": {"description": "UI components"},
+        "src/__tests__": {"description": "Frontend unit tests", "count": 21},
+        "e2e": {"description": "Playwright e2e tests", "count": 1}
+      }
+    },
+    "docs": {
+      "path": "docs/",
+      "key_files": {
+        "START_HERE.md": "Guided reading order for new devs",
+        "PLATFORM_STATUS.md": "Current status/known gaps (verify against git log, entries can be stale)",
+        "WallStreet_Trading_Platform_Plan.md": "Original 8-phase build plan"
+      },
+      "subdirs": ["phases (8 phase summaries)", "deployment", "superpowers/plans"]
+    },
+    "infra": {"path": "infra/", "files": ["docker-compose.yml", "docker-compose.prod.yml"]},
+    "scripts": {"path": "scripts/", "files": ["dev-backend.sh", "dev-frontend.sh", "start-dev.sh"]}
+  },
+  "api_surface": {
+    "routers": [
+      {"prefix": "/auth", "file": "backend/app/api/auth.py"},
+      {"prefix": "/data", "file": "backend/app/api/data.py"},
+      {"prefix": "", "file": "backend/app/api/ws.py", "note": "WebSocket endpoints"},
+      {"prefix": "/ai", "file": "backend/app/api/ai.py", "note": "rate-limited via enforce_ai_rate_limit"},
+      {"prefix": "/backtest", "file": "backend/app/api/backtest.py"},
+      {"prefix": "/execution", "file": "backend/app/api/execution.py"},
+      {"prefix": "/risk", "file": "backend/app/api/risk.py"},
+      {"prefix": "/analytics", "file": "backend/app/api/analytics.py"},
+      {"prefix": "/settings/system", "file": "backend/app/api/system_settings.py"},
+      {"prefix": "/health", "file": "backend/app/api/health.py"}
+    ]
+  },
+  "configuration": {
+    "backend_config": "backend/app/core/config.py",
+    "env_files": ["backend/.env", "backend/.env.example"],
+    "python_deps": ["backend/pyproject.toml", "backend/requirements.txt"],
+    "db_migrations": "backend/alembic/ (alembic.ini + versions/, 28 revisions)",
+    "frontend_deps": "frontend/package.json",
+    "containers": ["infra/docker-compose.yml", "infra/docker-compose.prod.yml"]
+  },
+  "test_coverage": {
+    "backend_files": 78,
+    "frontend_unit_files": 21,
+    "frontend_e2e_files": 1,
+    "backend_run": "cd backend && pytest",
+    "frontend_run": "cd frontend && npm test"
+  },
+  "key_dependencies": {
+    "fastapi": "0.115.0",
+    "sqlalchemy": "2.0.35",
+    "alembic": "1.13.3",
+    "celery": "5.4.0",
+    "redis": "5.1.0",
+    "anthropic": "0.116.0",
+    "alpaca-py": "0.43.5",
+    "pydantic-settings": "2.5.2",
+    "react": "18.3.1",
+    "react-router-dom": "6.26.0",
+    "zustand": "4.5.5",
+    "vite": "5.4.3",
+    "vitest": "2.0.5"
+  },
+  "external_data_sources": [
+    {"name": "Alpaca", "purpose": "broker execution + market data (rest + websocket)"},
+    {"name": "Polygon", "purpose": "OHLCV + news, 2-key round-robin (POLYGON_API_KEY, POLYGON_API_KEY_2)", "note": "free tier EOD data lags by a day"},
+    {"name": "Alpha Vantage", "purpose": "fundamentals/sentiment", "note": "25 req/day cap; separate keys for backend ingest vs Momentum Desk MCP routine"},
+    {"name": "FMP", "purpose": "macro data + financial ratios"},
+    {"name": "FRED", "purpose": "macro economic data"},
+    {"name": "EDGAR", "purpose": "SEC filings"},
+    {"name": "Claude (Anthropic)", "purpose": "AI trade analysis / chat"}
+  ],
+  "quick_start": [
+    "Copy backend/.env.example to backend/.env and fill in API keys",
+    "cd backend && pip install -r requirements.txt && alembic upgrade head",
+    "./scripts/start-dev.sh (starts FastAPI, Celery worker/beat, Vite dev server)",
+    "Backend tests: cd backend && pytest",
+    "Frontend tests: cd frontend && npm test"
+  ]
+}
